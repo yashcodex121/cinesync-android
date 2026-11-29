@@ -32,25 +32,26 @@ jobs:
 
     - name: Rename APK
       run: |
-        cp app/build/outputs/apk/debug/app-debug.apk CineSync-v1.0.2.apk
+        cp app/build/outputs/apk/debug/app-debug.apk CineSync-v1.0.3.apk
 
     - name: Upload Artifact
       uses: actions/upload-artifact@v4
       with:
-        name: CineSync-APK-v1.0.2
-        path: CineSync-v1.0.2.apk
+        name: CineSync-APK-v1.0.3
+        path: CineSync-v1.0.3.apk
 
     - name: Create GitHub Release
       uses: softprops/action-gh-release@v2
       with:
-        tag_name: v1.0.2
-        name: CineSync Android App v1.0.2
+        tag_name: v1.0.3
+        name: CineSync Android App v1.0.3
         body: |
-          ### 📱 CineSync Android App v1.0.2
-          - ✨ **New Glassy UI**: Sleek mobile-first Home, Movies, Music, Player & Settings layout with original dark glass palette (no harsh neon!).
-          - 🔔 **Auto-Update Notification**: Automatically notifies you whenever a new APK version is released!
-          - 🎧 **Background Audio Service**: Non-stop music playback with screen off or minimized.
-          - 📜 **Buttery Smooth Scrolling & Session Persistence**
-        files: CineSync-v1.0.2.apk
+          ### 📱 CineSync Android App v1.0.3
+          - 🎯 **Bottom Navigation Bar**: Fixed at the bottom matching reference mockup (Home, Search, Library, Rooms, Settings & Player mode).
+          - 🔍 **Instant Search & 1-Tap Play**: Fast debounced search as you type, quick category pills, and 1-tap card click to immediately play and switch to Player view.
+          - 🔔 **Auto-Update Notification**: Sends "Update your app" system notification and dialog when a new release is available!
+          - 🎨 **Original Dark Glass Palette**: Deep midnight cinema theme with frosted glass cards and zero harsh neon colors.
+          - 🎧 **Background Audio Service**: Continuous playback even with screen locked or app minimized.
+        files: CineSync-v1.0.3.apk
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
