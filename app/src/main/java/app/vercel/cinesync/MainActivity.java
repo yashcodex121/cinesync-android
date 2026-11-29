@@ -66,6 +66,7 @@ public class MainActivity extends AppCompatActivity {
         });
 
         webView.loadUrl(APP_URL);
+        AppUpdateChecker.checkForUpdates(this);
     }
 
     @SuppressLint("SetJavaScriptEnabled")
