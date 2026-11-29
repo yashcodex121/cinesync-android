@@ -32,27 +32,25 @@ jobs:
 
     - name: Rename APK
       run: |
-        cp app/build/outputs/apk/debug/app-debug.apk CineSync-v1.0.0.apk
+        cp app/build/outputs/apk/debug/app-debug.apk CineSync-v1.0.1.apk
 
     - name: Upload Artifact
       uses: actions/upload-artifact@v4
       with:
-        name: CineSync-APK
-        path: CineSync-v1.0.0.apk
+        name: CineSync-APK-v1.0.1
+        path: CineSync-v1.0.1.apk
 
     - name: Create GitHub Release
       uses: softprops/action-gh-release@v2
       with:
-        tag_name: v1.0.0
-        name: CineSync Android App v1.0.0
+        tag_name: v1.0.1
+        name: CineSync Android App v1.0.1
         body: |
-          ### 📱 CineSync Android App v1.0.0
-          Download and install on any Android phone!
-
-          - 🎵 Spotify-Style Song Radio Autoplay
-          - 🎧 Seamless Background & Screen-Off Playback
-          - 🎬 Ambient Cinema & Synchronized Watch Party
-          - 👑 Multi-Admin Room Controls
-        files: CineSync-v1.0.0.apk
+          ### 📱 CineSync Android App v1.0.1
+          - 🎧 **True Background Audio Support**: Foreground Media Service + WakeLock keeps music playing non-stop when minimized or screen locked!
+          - 📜 **Buttery Smooth Scrolling**: Removed pull-to-refresh touch interception and enabled hardware layer scrolling.
+          - 💾 **Session Persistence**: Refreshing no longer resets you to the lobby screen.
+          - ✨ **Smooth 60fps Animations**: GPU-optimized ambient layers.
+        files: CineSync-v1.0.1.apk
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

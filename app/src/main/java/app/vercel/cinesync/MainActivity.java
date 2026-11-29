@@ -1,13 +1,15 @@
 package app.vercel.cinesync;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
-import android.graphics.Bitmap;
+import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -17,13 +19,13 @@ import android.widget.FrameLayout;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 
 public class MainActivity extends AppCompatActivity {
 
     private static final String APP_URL = "https://cinesync-gray.vercel.app";
     private WebView webView;
-    private SwipeRefreshLayout swipeRefresh;
     private FrameLayout fullscreenContainer;
     private View customView;
     private WebChromeClient.CustomViewCallback customViewCallback;
@@ -34,19 +36,21 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        // Keep screen awake for watch party
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                    != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(this,
+                        new String[]{Manifest.permission.POST_NOTIFICATIONS}, 101);
+            }
+        }
+
         webView = findViewById(R.id.webview);
-        swipeRefresh = findViewById(R.id.swipe_refresh);
         fullscreenContainer = findViewById(R.id.fullscreen_container);
 
         setupWebView();
 
-        swipeRefresh.setColorSchemeColors(0xFF8B5CF6);
-        swipeRefresh.setOnRefreshListener(() -> webView.reload());
-
-        // Back button handler
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
@@ -55,8 +59,8 @@ public class MainActivity extends AppCompatActivity {
                 } else if (webView.canGoBack()) {
                     webView.goBack();
                 } else {
-                    setEnabled(false);
-                    getOnBackPressedDispatcher().onBackPressed();
+                    // Move app to background instead of killing audio
+                    moveTaskToBack(true);
                 }
             }
         });
@@ -66,6 +70,13 @@ public class MainActivity extends AppCompatActivity {
 
     @SuppressLint("SetJavaScriptEnabled")
     private void setupWebView() {
+        // Hardware rendering & smooth scrolling
+        webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+        webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        webView.setVerticalScrollBarEnabled(false);
+        webView.setHorizontalScrollBarEnabled(false);
+        webView.setNestedScrollingEnabled(true);
+
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -83,21 +94,12 @@ public class MainActivity extends AppCompatActivity {
         }
         CookieManager.getInstance().setAcceptCookie(true);
 
+        webView.addJavascriptInterface(new AndroidMediaBridge(), "AndroidMediaBridge");
+
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return false;
-            }
-
-            @Override
-            public void onPageStarted(WebView view, String url, Bitmap favicon) {
-                super.onPageStarted(view, url, favicon);
-            }
-
-            @Override
-            public void onPageFinished(WebView view, String url) {
-                super.onPageFinished(view, url);
-                swipeRefresh.setRefreshing(false);
             }
         });
 
@@ -113,7 +115,7 @@ public class MainActivity extends AppCompatActivity {
                 fullscreenContainer.addView(view, new FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
                 fullscreenContainer.setVisibility(View.VISIBLE);
-                swipeRefresh.setVisibility(View.GONE);
+                webView.setVisibility(View.GONE);
                 getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
             }
 
@@ -128,7 +130,7 @@ public class MainActivity extends AppCompatActivity {
         if (customView == null) return;
         fullscreenContainer.removeView(customView);
         fullscreenContainer.setVisibility(View.GONE);
-        swipeRefresh.setVisibility(View.VISIBLE);
+        webView.setVisibility(View.VISIBLE);
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
         if (customViewCallback != null) {
             customViewCallback.onCustomViewHidden();
@@ -137,20 +139,36 @@ public class MainActivity extends AppCompatActivity {
         customView = null;
     }
 
+    public class AndroidMediaBridge {
+        @JavascriptInterface
+        public void startBackgroundPlayback(String title, String artist) {
+            MediaNotificationService.startService(MainActivity.this, title, artist);
+        }
+
+        @JavascriptInterface
+        public void stopBackgroundPlayback() {
+            MediaNotificationService.stopService(MainActivity.this);
+        }
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
-        if (webView != null) webView.onResume();
+        if (webView != null) {
+            webView.onResume();
+            webView.resumeTimers();
+        }
     }
 
     @Override
     protected void onPause() {
         super.onPause();
-        // Do NOT pause webView timers to keep audio playing in background!
+        // Keep WebView active so background music & autoplay radio continue non-stop
     }
 
     @Override
     protected void onDestroy() {
+        MediaNotificationService.stopService(this);
         if (webView != null) {
             webView.destroy();
         }
