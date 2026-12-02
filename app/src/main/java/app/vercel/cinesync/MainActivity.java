@@ -49,6 +49,10 @@ public class MainActivity extends AppCompatActivity {
                 js = "document.getElementById('skipNextBtn')?.click();";
             } else if ("prev".equals(action)) {
                 js = "document.getElementById('rewindBtn')?.click();";
+            } else if ("duck".equals(action)) {
+                js = "var a=document.getElementById('htmlAudioPlayer');if(a)a.volume=0.2;";
+            } else if ("unduck".equals(action)) {
+                js = "var a=document.getElementById('htmlAudioPlayer');var s=document.getElementById('volumeSlider');if(a)a.volume=s?(parseInt(s.value)/100):0.8;";
             }
             if (!js.isEmpty() && activity.webView != null) {
                 activity.webView.evaluateJavascript(js, null);
@@ -207,10 +211,8 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (webView != null) {
-            webView.onResume();
-            webView.resumeTimers();
-        }
+        // Do not call webView.onResume() here since onPause() keeps WebView active;
+        // calling it unnecessarily resets WebView audio buffers and causes glitches.
     }
 
     @Override
@@ -222,7 +224,11 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         MediaNotificationService.stopService(this);
+        if (activeInstance != null && activeInstance.get() == this) {
+            activeInstance.clear();
+        }
         if (webView != null) {
+            webView.loadUrl("about:blank");
             webView.destroy();
         }
         super.onDestroy();

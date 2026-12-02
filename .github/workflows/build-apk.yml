@@ -32,25 +32,25 @@ jobs:
 
     - name: Rename APK
       run: |
-        cp app/build/outputs/apk/debug/app-debug.apk CineSync-v1.0.6.apk
+        cp app/build/outputs/apk/debug/app-debug.apk CineSync-v1.0.7.apk
 
     - name: Upload Artifact
       uses: actions/upload-artifact@v4
       with:
-        name: CineSync-APK-v1.0.6
-        path: CineSync-v1.0.6.apk
+        name: CineSync-APK-v1.0.7
+        path: CineSync-v1.0.7.apk
 
     - name: Create GitHub Release
       uses: softprops/action-gh-release@v2
       with:
-        tag_name: v1.0.6
-        name: CineSync Android App v1.0.6
+        tag_name: v1.0.7
+        name: CineSync Android App v1.0.7
         body: |
-          ### 📱 CineSync Android App v1.0.6
-          - 🏝️ **Dynamic Island & Media Capsule Support**: Upgraded background player with `MediaSessionCompat` & `MediaStyle` controls (Prev / Play-Pause / Next) so CineSync appears in Dynamic Island, notification shade, and lock screen even when minimized!
-          - 📱 **Portrait Fullscreen Movie Mode**: Clicking fullscreen keeps the movie screen in Portrait mode.
-          - 🎵 **Audio & Movie Playback Fixed**: Smooth instant playback for all songs and movies.
-          - 🔔 **Auto-Update Notification**: Notifies users whenever a new APK update is released.
-        files: CineSync-v1.0.6.apk
+          ### 📱 CineSync Android App v1.0.7
+          - 🔊 **Zero Audio Glitch Fix**: Removed WebView `onResume()` audio buffer reset & added native Android `AudioFocusRequest` (clean ducking/pausing when switching apps, phone calls, or closing app).
+          - 🔗 **1-Tap Room Invite Link & Deep Link**: Share a live `?room=` link directly from Create Room / Player; tapping it joins the room immediately!
+          - 👤 **Welcome Profile Setup & Time Greetings**: First-time name/avatar profile + Morning/Afternoon/Evening/Night greetings.
+          - 🏝️ **Dynamic Island & Media Capsule Controls**
+        files: CineSync-v1.0.7.apk
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
