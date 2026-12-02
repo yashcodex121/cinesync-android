@@ -32,26 +32,26 @@ jobs:
 
     - name: Rename APK
       run: |
-        cp app/build/outputs/apk/debug/app-debug.apk CineSync-v1.0.3.apk
+        cp app/build/outputs/apk/debug/app-debug.apk CineSync-v1.0.4.apk
 
     - name: Upload Artifact
       uses: actions/upload-artifact@v4
       with:
-        name: CineSync-APK-v1.0.3
-        path: CineSync-v1.0.3.apk
+        name: CineSync-APK-v1.0.4
+        path: CineSync-v1.0.4.apk
 
     - name: Create GitHub Release
       uses: softprops/action-gh-release@v2
       with:
-        tag_name: v1.0.3
-        name: CineSync Android App v1.0.3
+        tag_name: v1.0.4
+        name: CineSync Android App v1.0.4
         body: |
-          ### 📱 CineSync Android App v1.0.3
-          - 🎯 **Bottom Navigation Bar**: Fixed at the bottom matching reference mockup (Home, Search, Library, Rooms, Settings & Player mode).
-          - 🔍 **Instant Search & 1-Tap Play**: Fast debounced search as you type, quick category pills, and 1-tap card click to immediately play and switch to Player view.
-          - 🔔 **Auto-Update Notification**: Sends "Update your app" system notification and dialog when a new release is available!
-          - 🎨 **Original Dark Glass Palette**: Deep midnight cinema theme with frosted glass cards and zero harsh neon colors.
-          - 🎧 **Background Audio Service**: Continuous playback even with screen locked or app minimized.
-        files: CineSync-v1.0.3.apk
+          ### 📱 CineSync Android App v1.0.4
+          - 🎯 **Bottom Navigation Fixed**: Navigation bar is now locked cleanly to the bottom on all mobile screens.
+          - ⚡ **All Buttons & Settings Working**: Fixed JS initialization bugs so Settings, Search, Library, Rooms, and Player tabs respond instantly.
+          - 🎬 **Real Trending Posters**: Trending Now section displays actual movie posters with 1-tap search & play.
+          - 🔔 **Auto-Update Notification**: Sends "Update your app" notification and dialog when a new release is available.
+          - 🎧 **Background Audio Service**: Uninterrupted playback even with screen locked or app minimized.
+        files: CineSync-v1.0.4.apk
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
