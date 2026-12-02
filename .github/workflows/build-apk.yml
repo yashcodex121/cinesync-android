@@ -32,26 +32,25 @@ jobs:
 
     - name: Rename APK
       run: |
-        cp app/build/outputs/apk/debug/app-debug.apk CineSync-v1.0.5.apk
+        cp app/build/outputs/apk/debug/app-debug.apk CineSync-v1.0.6.apk
 
     - name: Upload Artifact
       uses: actions/upload-artifact@v4
       with:
-        name: CineSync-APK-v1.0.5
-        path: CineSync-v1.0.5.apk
+        name: CineSync-APK-v1.0.6
+        path: CineSync-v1.0.6.apk
 
     - name: Create GitHub Release
       uses: softprops/action-gh-release@v2
       with:
-        tag_name: v1.0.5
-        name: CineSync Android App v1.0.5
+        tag_name: v1.0.6
+        name: CineSync Android App v1.0.6
         body: |
-          ### 📱 CineSync Android App v1.0.5
-          - 📱 **Portrait Fullscreen Movie Mode**: Clicking fullscreen now keeps the movie screen locked in Portrait mode and hides system bars for clean vertical viewing!
-          - 🎵 **Audio & Movie Playback Fixed**: Fixed player container visibility & visualizer ID mismatch so all songs and movies play smoothly.
-          - 🎯 **Bottom Navigation Fixed & Real Trending Posters**
-          - 🔔 **Auto-Update Notification**: Notifies users when a new release is available.
-          - 🎧 **Background Audio Service**: Uninterrupted playback with screen off or minimized.
-        files: CineSync-v1.0.5.apk
+          ### 📱 CineSync Android App v1.0.6
+          - 🏝️ **Dynamic Island & Media Capsule Support**: Upgraded background player with `MediaSessionCompat` & `MediaStyle` controls (Prev / Play-Pause / Next) so CineSync appears in Dynamic Island, notification shade, and lock screen even when minimized!
+          - 📱 **Portrait Fullscreen Movie Mode**: Clicking fullscreen keeps the movie screen in Portrait mode.
+          - 🎵 **Audio & Movie Playback Fixed**: Smooth instant playback for all songs and movies.
+          - 🔔 **Auto-Update Notification**: Notifies users whenever a new APK update is released.
+        files: CineSync-v1.0.6.apk
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

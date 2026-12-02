@@ -23,18 +23,44 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
+import java.lang.ref.WeakReference;
+
 public class MainActivity extends AppCompatActivity {
 
     private static final String APP_URL = "https://cinesync-gray.vercel.app";
+    private static WeakReference<MainActivity> activeInstance;
     private WebView webView;
     private FrameLayout fullscreenContainer;
     private View customView;
     private WebChromeClient.CustomViewCallback customViewCallback;
 
+    public static void dispatchMediaAction(String action) {
+        MainActivity activity = activeInstance != null ? activeInstance.get() : null;
+        if (activity == null || activity.webView == null) return;
+        activity.runOnUiThread(() -> {
+            String js = "";
+            if ("toggle".equals(action)) {
+                js = "document.getElementById('playPauseBtn')?.click();";
+            } else if ("play".equals(action)) {
+                js = "if(typeof playActiveMedia==='function') playActiveMedia();";
+            } else if ("pause".equals(action)) {
+                js = "if(typeof pauseActiveMedia==='function') pauseActiveMedia();";
+            } else if ("next".equals(action)) {
+                js = "document.getElementById('skipNextBtn')?.click();";
+            } else if ("prev".equals(action)) {
+                js = "document.getElementById('rewindBtn')?.click();";
+            }
+            if (!js.isEmpty() && activity.webView != null) {
+                activity.webView.evaluateJavascript(js, null);
+            }
+        });
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        activeInstance = new WeakReference<>(this);
         setContentView(R.layout.activity_main);
 
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -147,6 +173,11 @@ public class MainActivity extends AppCompatActivity {
         @JavascriptInterface
         public void startBackgroundPlayback(String title, String artist) {
             MediaNotificationService.startService(MainActivity.this, title, artist);
+        }
+
+        @JavascriptInterface
+        public void pauseBackgroundPlayback(String title, String artist) {
+            MediaNotificationService.pauseService(MainActivity.this, title, artist);
         }
 
         @JavascriptInterface
