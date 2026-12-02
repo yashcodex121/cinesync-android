@@ -2,6 +2,7 @@ package app.vercel.cinesync;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
+import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
@@ -117,6 +118,7 @@ public class MainActivity extends AppCompatActivity {
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
                 fullscreenContainer.setVisibility(View.VISIBLE);
                 webView.setVisibility(View.GONE);
+                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
                 getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
             }
 
@@ -132,6 +134,7 @@ public class MainActivity extends AppCompatActivity {
         fullscreenContainer.removeView(customView);
         fullscreenContainer.setVisibility(View.GONE);
         webView.setVisibility(View.VISIBLE);
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
         if (customViewCallback != null) {
             customViewCallback.onCustomViewHidden();
@@ -149,6 +152,24 @@ public class MainActivity extends AppCompatActivity {
         @JavascriptInterface
         public void stopBackgroundPlayback() {
             MediaNotificationService.stopService(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void setPortraitFullscreen(boolean enable) {
+            runOnUiThread(() -> {
+                if (enable) {
+                    setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+                    getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+                    getWindow().getDecorView().setSystemUiVisibility(
+                            View.SYSTEM_UI_FLAG_FULLSCREEN
+                                    | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                                    | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+                } else {
+                    setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+                    getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+                    getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
+                }
+            });
         }
     }
 
