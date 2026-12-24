@@ -7,11 +7,11 @@ android {
     compileSdk 34
 
     defaultConfig {
-        applicationId "app.vercel.cinesync"
+        applicationId "com.cinesync.app"
         minSdk 24
         targetSdk 34
-        versionCode 13
-        versionName "1.0.12"
+        versionCode 14
+        versionName "1.0.13"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -22,6 +22,8 @@ android {
             keyAlias 'cinesync'
             keyPassword 'cinesync123456'
             storeType 'PKCS12'
+            v1SigningEnabled true
+            v2SigningEnabled true
         }
     }
 

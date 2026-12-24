@@ -32,24 +32,23 @@ jobs:
 
     - name: Rename APK
       run: |
-        cp app/build/outputs/apk/release/app-release.apk CineSync-v1.0.12.apk
+        cp app/build/outputs/apk/release/app-release.apk CineSync-v1.0.13.apk
 
     - name: Upload Artifact
       uses: actions/upload-artifact@v4
       with:
-        name: CineSync-APK-v1.0.12
-        path: CineSync-v1.0.12.apk
+        name: CineSync-APK-v1.0.13
+        path: CineSync-v1.0.13.apk
 
     - name: Create GitHub Release
       uses: softprops/action-gh-release@v2
       with:
-        tag_name: v1.0.12
-        name: CineSync Android App v1.0.12
+        tag_name: v1.0.13
+        name: CineSync Android App v1.0.13
         body: |
-          ### 📱 CineSync Android App v1.0.12
-          - 🔐 **Fixed Installation Failed Issue**: Consistent release keystore signing (`cinesync.keystore`) so all future updates install cleanly without signature conflicts.
-          - 📦 **100% Native APK-Bundled UI (No Vercel Dependency)**: Loads directly from APK `assets/` via `WebViewAssetLoader`.
-          - 🔗 **Native Deep Link (`cinesync://join?room=...`)**: Clean deep-link intent filter.
-        files: CineSync-v1.0.12.apk
+          ### 📱 CineSync Android App v1.0.13
+          - 📦 **Fixed Install Conflict**: Updated package ID to `com.cinesync.app` so it installs cleanly without conflicting with any leftover old `app.vercel.cinesync` installation.
+          - 🔐 **Consistent Release Signing**: Signed with `cinesync.keystore` (v1 + v2) for seamless future updates.
+        files: CineSync-v1.0.13.apk
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
