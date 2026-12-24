@@ -10,9 +10,19 @@ android {
         applicationId "app.vercel.cinesync"
         minSdk 24
         targetSdk 34
-        versionCode 12
-        versionName "1.0.11"
+        versionCode 13
+        versionName "1.0.12"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        release {
+            storeFile file('cinesync.keystore')
+            storePassword 'cinesync123456'
+            keyAlias 'cinesync'
+            keyPassword 'cinesync123456'
+            storeType 'PKCS12'
+        }
     }
 
     buildFeatures {
@@ -20,7 +30,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            signingConfig signingConfigs.release
+        }
         release {
+            signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

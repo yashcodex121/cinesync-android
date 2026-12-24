@@ -28,29 +28,28 @@ jobs:
         gradle-version: '8.6'
 
     - name: Build APK with Gradle
-      run: gradle assembleDebug --stacktrace
+      run: gradle assembleRelease --stacktrace
 
     - name: Rename APK
       run: |
-        cp app/build/outputs/apk/debug/app-debug.apk CineSync-v1.0.11.apk
+        cp app/build/outputs/apk/release/app-release.apk CineSync-v1.0.12.apk
 
     - name: Upload Artifact
       uses: actions/upload-artifact@v4
       with:
-        name: CineSync-APK-v1.0.11
-        path: CineSync-v1.0.11.apk
+        name: CineSync-APK-v1.0.12
+        path: CineSync-v1.0.12.apk
 
     - name: Create GitHub Release
       uses: softprops/action-gh-release@v2
       with:
-        tag_name: v1.0.11
-        name: CineSync Android App v1.0.11
+        tag_name: v1.0.12
+        name: CineSync Android App v1.0.12
         body: |
-          ### 📱 CineSync Android App v1.0.11
-          - 📦 **100% Native APK-Bundled UI (No Vercel Dependency)**: Entire CineSync UI now loads directly from the APK's local `assets/` via `WebViewAssetLoader` — instant startup, zero Vercel links or redirects!
-          - 🔗 **Native Deep Link (`cinesync://join?room=...`)**: Share and tap room links directly inside the APK.
-          - 🎵 **Background Playing Card + True Background YouTube & Audio Playback**
-          - 🎵 **YouTube Backend for both Movies & Music**
-        files: CineSync-v1.0.11.apk
+          ### 📱 CineSync Android App v1.0.12
+          - 🔐 **Fixed Installation Failed Issue**: Consistent release keystore signing (`cinesync.keystore`) so all future updates install cleanly without signature conflicts.
+          - 📦 **100% Native APK-Bundled UI (No Vercel Dependency)**: Loads directly from APK `assets/` via `WebViewAssetLoader`.
+          - 🔗 **Native Deep Link (`cinesync://join?room=...`)**: Clean deep-link intent filter.
+        files: CineSync-v1.0.12.apk
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
