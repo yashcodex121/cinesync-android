@@ -16,6 +16,7 @@ import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -25,13 +26,15 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.webkit.WebViewAssetLoader;
 
 import java.lang.ref.WeakReference;
 
 public class MainActivity extends AppCompatActivity {
 
-    private static final String APP_URL = "https://cinesync-gray.vercel.app";
+    private static final String APP_URL = "https://appassets.androidplatform.net/assets/index.html";
     private static WeakReference<MainActivity> activeInstance;
+    private WebViewAssetLoader assetLoader;
     private WebView webView;
     private FrameLayout fullscreenContainer;
     private View customView;
@@ -99,26 +102,30 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        String startUrl = APP_URL;
-        Intent launchIntent = getIntent();
-        if (launchIntent != null && launchIntent.getData() != null) {
-            String dataStr = launchIntent.getData().toString();
-            if (dataStr.startsWith(APP_URL)) {
-                startUrl = dataStr;
-            }
-        }
+        String startUrl = resolveStartUrl(getIntent());
         webView.loadUrl(startUrl);
         AppUpdateChecker.checkForUpdates(this);
+    }
+
+    private String resolveStartUrl(Intent intent) {
+        if (intent != null && intent.getData() != null) {
+            Uri data = intent.getData();
+            String room = data.getQueryParameter("room");
+            if (room != null && !room.trim().isEmpty()) {
+                return APP_URL + "?room=" + Uri.encode(room.trim());
+            }
+        }
+        return APP_URL;
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        if (intent != null && intent.getData() != null && webView != null) {
-            String dataStr = intent.getData().toString();
-            if (dataStr.startsWith(APP_URL)) {
-                webView.loadUrl(dataStr);
+        if (webView != null && intent != null && intent.getData() != null) {
+            String target = resolveStartUrl(intent);
+            if (!target.equals(APP_URL)) {
+                webView.loadUrl(target);
             }
         }
     }
@@ -151,17 +158,29 @@ public class MainActivity extends AppCompatActivity {
 
         webView.addJavascriptInterface(new AndroidMediaBridge(), "AndroidMediaBridge");
 
+        assetLoader = new WebViewAssetLoader.Builder()
+                .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
+                .build();
+
         webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                if (assetLoader != null && request != null && request.getUrl() != null) {
+                    WebResourceResponse res = assetLoader.shouldInterceptRequest(request.getUrl());
+                    if (res != null) return res;
+                }
+                return super.shouldInterceptRequest(view, request);
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 String host = uri != null && uri.getHost() != null ? uri.getHost().toLowerCase() : "";
                 if (host.equals("vercel.com") || host.endsWith(".vercel.com")) {
-                    // Never show Vercel login/auth pages inside the app
                     view.loadUrl(APP_URL);
                     return true;
                 }
-                if (host.equals("cinesync-gray.vercel.app")
+                if (host.equals("appassets.androidplatform.net")
                         || host.contains("youtube.com")
                         || host.contains("youtu.be")
                         || host.contains("googlevideo.com")

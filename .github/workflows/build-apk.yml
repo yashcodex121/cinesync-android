@@ -32,24 +32,25 @@ jobs:
 
     - name: Rename APK
       run: |
-        cp app/build/outputs/apk/debug/app-debug.apk CineSync-v1.0.10.apk
+        cp app/build/outputs/apk/debug/app-debug.apk CineSync-v1.0.11.apk
 
     - name: Upload Artifact
       uses: actions/upload-artifact@v4
       with:
-        name: CineSync-APK-v1.0.10
-        path: CineSync-v1.0.10.apk
+        name: CineSync-APK-v1.0.11
+        path: CineSync-v1.0.11.apk
 
     - name: Create GitHub Release
       uses: softprops/action-gh-release@v2
       with:
-        tag_name: v1.0.10
-        name: CineSync Android App v1.0.10
+        tag_name: v1.0.11
+        name: CineSync Android App v1.0.11
         body: |
-          ### 📱 CineSync Android App v1.0.10
-          - 🎵 **Background Playing Card Fixed**: Fixed `navigator.mediaSession` early-return in Android WebView + upgraded silent `IMPORTANCE_DEFAULT` MediaStyle channel so the playing card (Title, Artist, Prev/Play-Pause/Next) always appears in the notification shade, lock screen & Dynamic Island!
-          - 🎧 **True Background YouTube & Audio Playback** (`BackgroundWebView`)
-          - 🛡️ **No Vercel Redirect / Raw Error Screens**
-        files: CineSync-v1.0.10.apk
+          ### 📱 CineSync Android App v1.0.11
+          - 📦 **100% Native APK-Bundled UI (No Vercel Dependency)**: Entire CineSync UI now loads directly from the APK's local `assets/` via `WebViewAssetLoader` — instant startup, zero Vercel links or redirects!
+          - 🔗 **Native Deep Link (`cinesync://join?room=...`)**: Share and tap room links directly inside the APK.
+          - 🎵 **Background Playing Card + True Background YouTube & Audio Playback**
+          - 🎵 **YouTube Backend for both Movies & Music**
+        files: CineSync-v1.0.11.apk
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
