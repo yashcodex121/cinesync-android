@@ -2,8 +2,10 @@ package app.vercel.cinesync;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
+import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -12,6 +14,7 @@ import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -96,8 +99,28 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        webView.loadUrl(APP_URL);
+        String startUrl = APP_URL;
+        Intent launchIntent = getIntent();
+        if (launchIntent != null && launchIntent.getData() != null) {
+            String dataStr = launchIntent.getData().toString();
+            if (dataStr.startsWith(APP_URL)) {
+                startUrl = dataStr;
+            }
+        }
+        webView.loadUrl(startUrl);
         AppUpdateChecker.checkForUpdates(this);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (intent != null && intent.getData() != null && webView != null) {
+            String dataStr = intent.getData().toString();
+            if (dataStr.startsWith(APP_URL)) {
+                webView.loadUrl(dataStr);
+            }
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -131,7 +154,39 @@ public class MainActivity extends AppCompatActivity {
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                String host = uri != null && uri.getHost() != null ? uri.getHost().toLowerCase() : "";
+                if (host.equals("vercel.com") || host.endsWith(".vercel.com")) {
+                    // Never show Vercel login/auth pages inside the app
+                    view.loadUrl(APP_URL);
+                    return true;
+                }
+                if (host.equals("cinesync-gray.vercel.app")
+                        || host.contains("youtube.com")
+                        || host.contains("youtu.be")
+                        || host.contains("googlevideo.com")
+                        || host.contains("saavncdn.com")
+                        || host.contains("onrender.com")) {
+                    return false;
+                }
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                    return true;
+                } catch (Exception ignored) {}
                 return false;
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                if (request != null && request.isForMainFrame()) {
+                    String offlineHtml = "<!DOCTYPE html><html><body style='margin:0;background:#070912;color:#fff;font-family:sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;text-align:center;padding:24px;'>"
+                            + "<div style='font-size:44px;margin-bottom:12px;'>🎬</div>"
+                            + "<h2 style='margin:0 0 8px;'>Connection Issue</h2>"
+                            + "<p style='color:#94a3b8;font-size:14px;margin:0 0 22px;'>Internet check karein aur dubara try karein.</p>"
+                            + "<button onclick=\"location.replace('" + APP_URL + "')\" style='background:#6366f1;color:#fff;border:none;border-radius:12px;padding:12px 26px;font-size:15px;font-weight:700;'>Retry CineSync</button>"
+                            + "</body></html>";
+                    view.loadDataWithBaseURL(APP_URL, offlineHtml, "text/html", "UTF-8", null);
+                }
             }
         });
 
