@@ -32,25 +32,25 @@ jobs:
 
     - name: Rename APK
       run: |
-        cp app/build/outputs/apk/debug/app-debug.apk CineSync-v1.0.8.apk
+        cp app/build/outputs/apk/debug/app-debug.apk CineSync-v1.0.9.apk
 
     - name: Upload Artifact
       uses: actions/upload-artifact@v4
       with:
-        name: CineSync-APK-v1.0.8
-        path: CineSync-v1.0.8.apk
+        name: CineSync-APK-v1.0.9
+        path: CineSync-v1.0.9.apk
 
     - name: Create GitHub Release
       uses: softprops/action-gh-release@v2
       with:
-        tag_name: v1.0.8
-        name: CineSync Android App v1.0.8
+        tag_name: v1.0.9
+        name: CineSync Android App v1.0.9
         body: |
-          ### 📱 CineSync Android App v1.0.8
-          - 🛡️ **No Vercel Redirect / Raw URL Screen**: Blocked Vercel login/auth redirects inside WebView & added clean dark CineSync Retry screen instead of raw URL error pages.
-          - 🔗 **Native Deep Link Handling**: Opening a `?room=` invite link opens directly inside the app (`onNewIntent` + `getIntent`).
-          - ⚡ **Zero-Lag 60fps UI & Accurate Music Search**
-          - 🔊 **Zero Audio Glitch + Dynamic Island Media Controls**
-        files: CineSync-v1.0.8.apk
+          ### 📱 CineSync Android App v1.0.9
+          - 🎧 **True Background YouTube & Audio Playback**: Added `BackgroundWebView` (`onWindowVisibilityChanged` override) + auto-resume so YouTube songs and movies keep playing even when minimized or screen-off!
+          - 🎵 **YouTube Music Search**: Music section uses the same reliable YouTube backend as Movies.
+          - 🛡️ **No Vercel Redirect / Raw Error Screens**
+          - 🏝️ **Dynamic Island & Media Capsule Controls**
+        files: CineSync-v1.0.9.apk
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
