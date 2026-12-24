@@ -25,7 +25,7 @@ import androidx.media.app.NotificationCompat.MediaStyle;
 
 public class MediaNotificationService extends Service {
 
-    private static final String CHANNEL_ID = "cinesync_media_channel";
+    private static final String CHANNEL_ID = "cinesync_media_player_v2";
     private static final int NOTIFICATION_ID = 1001;
 
     public static final String ACTION_PLAY_PAUSE = "app.vercel.cinesync.ACTION_PLAY_PAUSE";
@@ -335,9 +335,11 @@ public class MediaNotificationService extends Service {
             NotificationChannel channel = new NotificationChannel(
                     CHANNEL_ID,
                     "CineSync Media Player",
-                    NotificationManager.IMPORTANCE_LOW
+                    NotificationManager.IMPORTANCE_DEFAULT
             );
-            channel.setDescription("Displays media controls in Dynamic Island, notification shade & lock screen");
+            channel.setDescription("Displays media playing card in notification shade, lock screen & Dynamic Island");
+            channel.setSound(null, null);
+            channel.enableVibration(false);
             channel.setShowBadge(false);
             channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
             NotificationManager manager = getSystemService(NotificationManager.class);
