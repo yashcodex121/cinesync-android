@@ -10,9 +10,6 @@ import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.media.AudioAttributes;
-import android.media.AudioFocusRequest;
-import android.media.AudioManager;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.PowerManager;
@@ -34,9 +31,6 @@ public class MediaNotificationService extends Service {
 
     private PowerManager.WakeLock wakeLock;
     private MediaSessionCompat mediaSession;
-    private AudioManager audioManager;
-    private AudioFocusRequest audioFocusRequest;
-    private boolean pausedByAudioFocusLoss = false;
     private String currentTitle = "CineSync Music";
     private String currentArtist = "Playing in background";
     private boolean isPlaying = true;
@@ -122,65 +116,8 @@ public class MediaNotificationService extends Service {
             wakeLock.acquire(4 * 60 * 60 * 1000L);
         }
 
-        audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-    }
-
-    private final AudioManager.OnAudioFocusChangeListener audioFocusChangeListener = focusChange -> {
-        if (focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) {
-            MainActivity.dispatchMediaAction("duck");
-        } else if (focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
-            if (isPlaying) {
-                pausedByAudioFocusLoss = true;
-                isPlaying = false;
-                updateSessionAndNotification();
-                MainActivity.dispatchMediaAction("pause");
-            }
-        } else if (focusChange == AudioManager.AUDIOFOCUS_LOSS) {
-            pausedByAudioFocusLoss = false;
-            if (isPlaying) {
-                isPlaying = false;
-                updateSessionAndNotification();
-                MainActivity.dispatchMediaAction("pause");
-            }
-        } else if (focusChange == AudioManager.AUDIOFOCUS_GAIN) {
-            MainActivity.dispatchMediaAction("unduck");
-            if (pausedByAudioFocusLoss) {
-                pausedByAudioFocusLoss = false;
-                isPlaying = true;
-                updateSessionAndNotification();
-                MainActivity.dispatchMediaAction("play");
-            }
-        }
-    };
-
-    private void requestAudioFocus() {
-        if (audioManager == null) return;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            if (audioFocusRequest == null) {
-                AudioAttributes attrs = new AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_MEDIA)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                        .build();
-                audioFocusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-                        .setAudioAttributes(attrs)
-                        .setAcceptsDelayedFocusGain(true)
-                        .setOnAudioFocusChangeListener(audioFocusChangeListener)
-                        .build();
-            }
-            audioManager.requestAudioFocus(audioFocusRequest);
-        } else {
-            audioManager.requestAudioFocus(audioFocusChangeListener,
-                    AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
-        }
-    }
-
-    private void abandonAudioFocus() {
-        if (audioManager == null) return;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && audioFocusRequest != null) {
-            audioManager.abandonAudioFocusRequest(audioFocusRequest);
-        } else {
-            audioManager.abandonAudioFocus(audioFocusChangeListener);
-        }
+        // WebView (Chromium) manages AudioFocus for <audio>/<video>/YouTube playback directly.
+        // Requesting a separate AUDIOFOCUS_GAIN here would steal focus from WebView and trigger pause loops.
     }
 
     @Override
@@ -209,9 +146,6 @@ public class MediaNotificationService extends Service {
             }
         }
 
-        if (isPlaying) {
-            requestAudioFocus();
-        }
         Notification notification = buildMediaNotification();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
@@ -312,7 +246,6 @@ public class MediaNotificationService extends Service {
 
     @Override
     public void onDestroy() {
-        abandonAudioFocus();
         if (mediaSession != null) {
             try {
                 mediaSession.setActive(false);

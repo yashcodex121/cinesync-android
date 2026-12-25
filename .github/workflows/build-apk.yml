@@ -47,8 +47,8 @@ jobs:
         name: CineSync Android App v1.0.13
         body: |
           ### 📱 CineSync Android App v1.0.13
-          - 📦 **Fixed Install Conflict**: Updated package ID to `com.cinesync.app` so it installs cleanly without conflicting with any leftover old `app.vercel.cinesync` installation.
-          - 🔐 **Consistent Release Signing**: Signed with `cinesync.keystore` (v1 + v2) for seamless future updates.
+          - 🎵 **Fixed Repeated Auto-Pause Bug**: Removed conflicting `AudioFocusRequest` in `MediaNotificationService` so WebView/YouTube playback never fights itself for audio focus and never pauses repeatedly.
+          - 🔐 **Consistent Keystore Signing**: Installs cleanly directly over `v1.0.12` without uninstalling.
         files: CineSync-v1.0.13.apk
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
