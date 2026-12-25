@@ -11,13 +11,19 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Settings;
+import android.widget.Toast;
 
 import androidx.core.app.NotificationCompat;
+import androidx.core.content.FileProvider;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -27,6 +33,7 @@ public class AppUpdateChecker {
     private static final String GITHUB_API_LATEST = "https://api.github.com/repos/yashcodex121/cinesync-android/releases/latest";
     private static final String UPDATE_CHANNEL_ID = "cinesync_updates";
     private static final int UPDATE_NOTIFICATION_ID = 2002;
+    private static volatile boolean isDownloading = false;
 
     public static void checkForUpdates(Activity activity) {
         new Thread(() -> {
@@ -57,7 +64,7 @@ public class AppUpdateChecker {
                     return;
                 }
 
-                String downloadUrl = json.optString("html_url", "https://github.com/yashcodex121/cinesync-android/releases/latest");
+                String downloadUrl = "";
                 JSONArray assets = json.optJSONArray("assets");
                 if (assets != null && assets.length() > 0) {
                     for (int i = 0; i < assets.length(); i++) {
@@ -69,6 +76,7 @@ public class AppUpdateChecker {
                         }
                     }
                 }
+                if (downloadUrl.isEmpty()) return;
 
                 final String finalDownloadUrl = downloadUrl;
                 final String finalVersion = "v" + tagName;
@@ -98,46 +106,197 @@ public class AppUpdateChecker {
         return false;
     }
 
-    private static void sendUpdateNotification(Context context, String version, String downloadUrl) {
-        NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-        if (manager == null) return;
-
+    private static void ensureNotificationChannel(NotificationManager manager) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel channel = new NotificationChannel(
                     UPDATE_CHANNEL_ID,
                     "App Updates",
                     NotificationManager.IMPORTANCE_HIGH
             );
-            channel.setDescription("Notifications when a new CineSync APK update is available");
+            channel.setDescription("In-app APK update download & install notifications");
             manager.createNotificationChannel(channel);
         }
+    }
 
-        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(downloadUrl));
-        PendingIntent pendingIntent = PendingIntent.getActivity(
-                context, 0, intent,
+    private static void sendUpdateNotification(Context context, String version, String downloadUrl) {
+        NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (manager == null) return;
+        ensureNotificationChannel(manager);
+
+        Intent updateIntent = new Intent(context, UpdateActionReceiver.class);
+        updateIntent.setAction(UpdateActionReceiver.ACTION_START_UPDATE);
+        updateIntent.putExtra("version", version);
+        updateIntent.putExtra("url", downloadUrl);
+
+        PendingIntent updatePendingIntent = PendingIntent.getBroadcast(
+                context, 101, updateIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, UPDATE_CHANNEL_ID)
                 .setSmallIcon(R.mipmap.ic_launcher)
-                .setContentTitle("🚀 Update Your App (" + version + ")")
-                .setContentText("New CineSync APK update is available! Tap to download.")
+                .setContentTitle("CineSync Update Available (" + version + ")")
+                .setContentText("Tap Update Now to download & install directly.")
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setAutoCancel(true)
-                .setContentIntent(pendingIntent);
+                .setContentIntent(updatePendingIntent)
+                .addAction(android.R.drawable.stat_sys_download, "Update Now", updatePendingIntent);
 
         manager.notify(UPDATE_NOTIFICATION_ID, builder.build());
     }
 
     private static void showUpdateDialog(Activity activity, String version, String downloadUrl) {
         new AlertDialog.Builder(activity)
-                .setTitle("🚀 Update Your App (" + version + ")")
-                .setMessage("CineSync ka naya update (" + version + ") aa gaya hai! Naye features aur smooth performance ke liye abhi update karein.")
-                .setPositiveButton("Update Now", (dialog, which) -> {
-                    Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(downloadUrl));
-                    activity.startActivity(intent);
-                })
+                .setTitle("Update Available (" + version + ")")
+                .setMessage("CineSync ka naya version (" + version + ") ready hai. Directly app ke andar se update karein?")
+                .setPositiveButton("Update Now", (dialog, which) ->
+                        startDirectUpdate(activity.getApplicationContext(), version, downloadUrl))
                 .setNegativeButton("Later", null)
                 .show();
+    }
+
+    public static void startDirectUpdate(Context context, String version, String downloadUrl) {
+        if (isDownloading) {
+            new Handler(Looper.getMainLooper()).post(() ->
+                    Toast.makeText(context, "Update already downloading...", Toast.LENGTH_SHORT).show());
+            return;
+        }
+        isDownloading = true;
+
+        new Handler(Looper.getMainLooper()).post(() ->
+                Toast.makeText(context, "Downloading CineSync " + version + "...", Toast.LENGTH_SHORT).show());
+
+        NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (manager != null) ensureNotificationChannel(manager);
+
+        new Thread(() -> {
+            HttpURLConnection conn = null;
+            try {
+                String currentUrl = downloadUrl;
+                for (int redirects = 0; redirects < 6; redirects++) {
+                    URL url = new URL(currentUrl);
+                    conn = (HttpURLConnection) url.openConnection();
+                    conn.setInstanceFollowRedirects(false);
+                    conn.setConnectTimeout(15000);
+                    conn.setReadTimeout(30000);
+                    conn.setRequestProperty("User-Agent", "CineSync-Android");
+                    int code = conn.getResponseCode();
+                    if (code == HttpURLConnection.HTTP_MOVED_TEMP
+                            || code == HttpURLConnection.HTTP_MOVED_PERM
+                            || code == HttpURLConnection.HTTP_SEE_OTHER
+                            || code == 307 || code == 308) {
+                        String next = conn.getHeaderField("Location");
+                        conn.disconnect();
+                        if (next == null || next.isEmpty()) break;
+                        currentUrl = next;
+                    } else {
+                        break;
+                    }
+                }
+
+                if (conn == null || conn.getResponseCode() != 200) {
+                    throw new RuntimeException("Download failed");
+                }
+
+                File updateDir = new File(context.getCacheDir(), "updates");
+                if (!updateDir.exists()) updateDir.mkdirs();
+                File apkFile = new File(updateDir, "CineSync-update.apk");
+
+                int totalBytes = conn.getContentLength();
+                InputStream in = conn.getInputStream();
+                FileOutputStream out = new FileOutputStream(apkFile);
+
+                byte[] buffer = new byte[8192];
+                int bytesRead;
+                long downloaded = 0;
+                int lastPercent = -1;
+
+                while ((bytesRead = in.read(buffer)) != -1) {
+                    out.write(buffer, 0, bytesRead);
+                    downloaded += bytesRead;
+                    if (totalBytes > 0 && manager != null) {
+                        int percent = (int) ((downloaded * 100L) / totalBytes);
+                        if (percent != lastPercent && (percent % 5 == 0 || percent == 100)) {
+                            lastPercent = percent;
+                            NotificationCompat.Builder progressBuilder = new NotificationCompat.Builder(context, UPDATE_CHANNEL_ID)
+                                    .setSmallIcon(R.mipmap.ic_launcher)
+                                    .setContentTitle("Downloading CineSync " + version)
+                                    .setContentText(percent + "% completed")
+                                    .setProgress(100, percent, false)
+                                    .setOngoing(true)
+                                    .setOnlyAlertOnce(true);
+                            manager.notify(UPDATE_NOTIFICATION_ID, progressBuilder.build());
+                        }
+                    }
+                }
+
+                out.flush();
+                out.close();
+                in.close();
+                conn.disconnect();
+
+                if (manager != null) {
+                    Intent installReceiverIntent = new Intent(context, UpdateActionReceiver.class);
+                    installReceiverIntent.setAction(UpdateActionReceiver.ACTION_INSTALL_APK);
+                    installReceiverIntent.putExtra("filePath", apkFile.getAbsolutePath());
+                    PendingIntent installPending = PendingIntent.getBroadcast(
+                            context, 102, installReceiverIntent,
+                            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                    );
+
+                    NotificationCompat.Builder readyBuilder = new NotificationCompat.Builder(context, UPDATE_CHANNEL_ID)
+                            .setSmallIcon(R.mipmap.ic_launcher)
+                            .setContentTitle("Update Ready (" + version + ")")
+                            .setContentText("Tap to install CineSync " + version)
+                            .setPriority(NotificationCompat.PRIORITY_HIGH)
+                            .setAutoCancel(true)
+                            .setContentIntent(installPending)
+                            .addAction(android.R.drawable.stat_sys_download_done, "Install", installPending);
+                    manager.notify(UPDATE_NOTIFICATION_ID, readyBuilder.build());
+                }
+
+                installApk(context, apkFile);
+            } catch (Exception e) {
+                if (manager != null) {
+                    NotificationCompat.Builder errBuilder = new NotificationCompat.Builder(context, UPDATE_CHANNEL_ID)
+                            .setSmallIcon(R.mipmap.ic_launcher)
+                            .setContentTitle("Update Failed")
+                            .setContentText("Could not download CineSync " + version + ". Please retry.")
+                            .setAutoCancel(true);
+                    manager.notify(UPDATE_NOTIFICATION_ID, errBuilder.build());
+                }
+            } finally {
+                if (conn != null) conn.disconnect();
+                isDownloading = false;
+            }
+        }).start();
+    }
+
+    public static void installApk(Context context, File apkFile) {
+        if (!apkFile.exists()) return;
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                && !context.getPackageManager().canRequestPackageInstalls()) {
+            new Handler(Looper.getMainLooper()).post(() ->
+                    Toast.makeText(context,
+                            "Allow 'Install unknown apps' for CineSync, then tap the Update Ready notification.",
+                            Toast.LENGTH_LONG).show());
+            Intent permIntent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:" + context.getPackageName()));
+            permIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(permIntent);
+            return;
+        }
+
+        Uri apkUri = FileProvider.getUriForFile(
+                context,
+                context.getPackageName() + ".fileprovider",
+                apkFile
+        );
+
+        Intent installIntent = new Intent(Intent.ACTION_VIEW);
+        installIntent.setDataAndType(apkUri, "application/vnd.android.package-archive");
+        installIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+        context.startActivity(installIntent);
     }
 }
