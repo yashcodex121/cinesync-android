@@ -20,6 +20,10 @@ import android.support.v4.media.session.PlaybackStateCompat;
 import androidx.core.app.NotificationCompat;
 import androidx.media.app.NotificationCompat.MediaStyle;
 
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+
 public class MediaNotificationService extends Service {
 
     private static final String CHANNEL_ID = "cinesync_media_player_v2";
@@ -33,13 +37,19 @@ public class MediaNotificationService extends Service {
     private MediaSessionCompat mediaSession;
     private String currentTitle = "CineSync Music";
     private String currentArtist = "Playing in background";
+    private String lastThumbUrl = "";
     private boolean isPlaying = true;
     private Bitmap albumArt;
 
     public static void startService(Context context, String title, String artist) {
+        startService(context, title, artist, "");
+    }
+
+    public static void startService(Context context, String title, String artist, String thumbUrl) {
         Intent intent = new Intent(context, MediaNotificationService.class);
         intent.putExtra("title", title != null ? title : "CineSync Audio");
         intent.putExtra("artist", artist != null ? artist : "Playing in background");
+        intent.putExtra("thumbUrl", thumbUrl != null ? thumbUrl : "");
         intent.putExtra("isPlaying", true);
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -51,9 +61,14 @@ public class MediaNotificationService extends Service {
     }
 
     public static void pauseService(Context context, String title, String artist) {
+        pauseService(context, title, artist, "");
+    }
+
+    public static void pauseService(Context context, String title, String artist, String thumbUrl) {
         Intent intent = new Intent(context, MediaNotificationService.class);
         intent.putExtra("title", title != null ? title : "CineSync Audio");
         intent.putExtra("artist", artist != null ? artist : "Paused");
+        intent.putExtra("thumbUrl", thumbUrl != null ? thumbUrl : "");
         intent.putExtra("isPlaying", false);
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -139,10 +154,15 @@ public class MediaNotificationService extends Service {
 
             String t = intent.getStringExtra("title");
             String a = intent.getStringExtra("artist");
+            String thumb = intent.getStringExtra("thumbUrl");
             if (t != null && !t.isEmpty()) currentTitle = t;
             if (a != null && !a.isEmpty()) currentArtist = a;
             if (intent.hasExtra("isPlaying")) {
                 isPlaying = intent.getBooleanExtra("isPlaying", true);
+            }
+            if (thumb != null && !thumb.isEmpty() && !thumb.equals(lastThumbUrl)) {
+                lastThumbUrl = thumb;
+                fetchThumbnailAsync(thumb);
             }
         }
 
@@ -154,6 +174,30 @@ public class MediaNotificationService extends Service {
         }
 
         return START_STICKY;
+    }
+
+    private void fetchThumbnailAsync(String thumbUrl) {
+        new Thread(() -> {
+            HttpURLConnection conn = null;
+            try {
+                conn = (HttpURLConnection) new URL(thumbUrl).openConnection();
+                conn.setConnectTimeout(6000);
+                conn.setReadTimeout(6000);
+                conn.setInstanceFollowRedirects(true);
+                if (conn.getResponseCode() == 200) {
+                    InputStream in = conn.getInputStream();
+                    Bitmap bmp = BitmapFactory.decodeStream(in);
+                    in.close();
+                    if (bmp != null) {
+                        albumArt = bmp;
+                        updateSessionAndNotification();
+                    }
+                }
+            } catch (Exception ignored) {
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        }).start();
     }
 
     private void updateSessionAndNotification() {

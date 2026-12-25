@@ -173,6 +173,8 @@ public class MainActivity extends AppCompatActivity {
         settings.setDatabaseEnabled(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setAllowFileAccess(true);
+        settings.setUseWideViewPort(true);
+        settings.setLoadWithOverviewMode(true);
         settings.setLoadWithOverviewMode(true);
         settings.setUseWideViewPort(true);
         settings.setSupportZoom(false);
@@ -283,12 +285,22 @@ public class MainActivity extends AppCompatActivity {
     public class AndroidMediaBridge {
         @JavascriptInterface
         public void startBackgroundPlayback(String title, String artist) {
-            MediaNotificationService.startService(MainActivity.this, title, artist);
+            MediaNotificationService.startService(MainActivity.this, title, artist, "");
+        }
+
+        @JavascriptInterface
+        public void startBackgroundPlayback(String title, String artist, String thumbUrl) {
+            MediaNotificationService.startService(MainActivity.this, title, artist, thumbUrl);
         }
 
         @JavascriptInterface
         public void pauseBackgroundPlayback(String title, String artist) {
-            MediaNotificationService.pauseService(MainActivity.this, title, artist);
+            MediaNotificationService.pauseService(MainActivity.this, title, artist, "");
+        }
+
+        @JavascriptInterface
+        public void pauseBackgroundPlayback(String title, String artist, String thumbUrl) {
+            MediaNotificationService.pauseService(MainActivity.this, title, artist, thumbUrl);
         }
 
         @JavascriptInterface

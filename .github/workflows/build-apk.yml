@@ -32,25 +32,23 @@ jobs:
 
     - name: Rename APK
       run: |
-        cp app/build/outputs/apk/release/app-release.apk CineSync-v1.0.19.apk
+        cp app/build/outputs/apk/release/app-release.apk CineSync-v1.0.20.apk
 
     - name: Upload Artifact
       uses: actions/upload-artifact@v4
       with:
-        name: CineSync-APK-v1.0.19
-        path: CineSync-v1.0.19.apk
+        name: CineSync-APK-v1.0.20
+        path: CineSync-v1.0.20.apk
 
     - name: Create GitHub Release
       uses: softprops/action-gh-release@v2
       with:
-        tag_name: v1.0.19
-        name: CineSync Android App v1.0.19
+        tag_name: v1.0.20
+        name: CineSync Android App v1.0.20
         body: |
-          ### 📱 CineSync Android App v1.0.19
-          - 🎞️ **Manual Quality Selector**: Choose `Auto`, `1080p`, `720p`, `480p`, `360p`, or `240p` right from Player or Settings.
-          - 🖥️ **Edge-to-Edge Fullscreen + Fill/Fit Toggle**: Covers 100% of screen including notch/cutout in landscape with Fill/Fit toggle.
-          - 📺 **Direct YouTube Connect**: Paste any YouTube URL, link your `@handle`, or tap **Share → CineSync** directly from the YouTube app!
-          - ✨ **Professional UI Polish**: Refined glass cards, shadows, and crisp controls.
-        files: CineSync-v1.0.19.apk
+          ### 📱 CineSync Android App v1.0.20
+          - 🎞️ **2K (1440p) & 4K Video Quality Support**: Added `hd1440` (2K) & `highres` (4K) with `setPlaybackQualityRange`, `vq` param, and wide WebView viewport so YouTube streams in crisp HD/2K instead of low resolution.
+          - 🖼️ **Background Player Card Thumbnail**: Notification, lock screen, and Dynamic Island media cards now display the real song/movie thumbnail artwork!
+        files: CineSync-v1.0.20.apk
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
