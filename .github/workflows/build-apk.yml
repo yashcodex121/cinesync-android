@@ -32,22 +32,23 @@ jobs:
 
     - name: Rename APK
       run: |
-        cp app/build/outputs/apk/release/app-release.apk CineSync-v1.0.15.apk
+        cp app/build/outputs/apk/release/app-release.apk CineSync-v1.0.16.apk
 
     - name: Upload Artifact
       uses: actions/upload-artifact@v4
       with:
-        name: CineSync-APK-v1.0.15
-        path: CineSync-v1.0.15.apk
+        name: CineSync-APK-v1.0.16
+        path: CineSync-v1.0.16.apk
 
     - name: Create GitHub Release
       uses: softprops/action-gh-release@v2
       with:
-        tag_name: v1.0.15
-        name: CineSync Android App v1.0.15
+        tag_name: v1.0.16
+        name: CineSync Android App v1.0.16
         body: |
-          ### 📱 CineSync Android App v1.0.15
-          - 🖥️ **Fixed Landscape Fullscreen**: Entering fullscreen now automatically rotates to landscape (`SCREEN_ORIENTATION_SENSOR_LANDSCAPE`) with immersive mode, and restores orientation cleanly on exit.
-        files: CineSync-v1.0.15.apk
+          ### 📱 CineSync Android App v1.0.16
+          - 🔔 **Reliable Update Notification (No Rate Limit)**: Uses direct GitHub release redirect check + `onResume()` check so update notifications always appear without API rate limits.
+          - 🖥️ **Includes v1.0.15 Landscape Fullscreen + v1.0.14 Direct Notification Updater + v1.0.13 Audio Focus Fix**.
+        files: CineSync-v1.0.16.apk
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

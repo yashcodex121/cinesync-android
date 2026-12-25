@@ -30,56 +30,94 @@ import java.net.URL;
 
 public class AppUpdateChecker {
 
+    private static final String GITHUB_LATEST_REDIRECT = "https://github.com/yashcodex121/cinesync-android/releases/latest";
     private static final String GITHUB_API_LATEST = "https://api.github.com/repos/yashcodex121/cinesync-android/releases/latest";
     private static final String UPDATE_CHANNEL_ID = "cinesync_updates";
     private static final int UPDATE_NOTIFICATION_ID = 2002;
     private static volatile boolean isDownloading = false;
+    private static long lastCheckTimeMs = 0L;
+    private static String lastNotifiedVersion = "";
 
     public static void checkForUpdates(Activity activity) {
+        long now = System.currentTimeMillis();
+        if (now - lastCheckTimeMs < 60_000L) {
+            return;
+        }
+        lastCheckTimeMs = now;
+
         new Thread(() -> {
             try {
-                URL url = new URL(GITHUB_API_LATEST);
-                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-                conn.setRequestMethod("GET");
-                conn.setRequestProperty("Accept", "application/vnd.github.v3+json");
-                conn.setRequestProperty("User-Agent", "CineSync-Android");
-                conn.setConnectTimeout(10000);
-                conn.setReadTimeout(10000);
-
-                if (conn.getResponseCode() != 200) return;
-
-                BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream()));
-                StringBuilder sb = new StringBuilder();
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    sb.append(line);
-                }
-                reader.close();
-
-                JSONObject json = new JSONObject(sb.toString());
-                String tagName = json.optString("tag_name", "").replace("v", "").trim();
-                String currentVersion = BuildConfig.VERSION_NAME.replace("v", "").trim();
-
-                if (tagName.isEmpty() || !isNewerVersion(tagName, currentVersion)) {
-                    return;
-                }
-
+                String tagName = "";
                 String downloadUrl = "";
-                JSONArray assets = json.optJSONArray("assets");
-                if (assets != null && assets.length() > 0) {
-                    for (int i = 0; i < assets.length(); i++) {
-                        JSONObject asset = assets.getJSONObject(i);
-                        String assetUrl = asset.optString("browser_download_url", "");
-                        if (assetUrl.endsWith(".apk")) {
-                            downloadUrl = assetUrl;
-                            break;
+
+                // 1. Primary: GitHub releases/latest redirect (no API rate limit on mobile CGNAT IPs)
+                try {
+                    HttpURLConnection redirConn = (HttpURLConnection) new URL(GITHUB_LATEST_REDIRECT).openConnection();
+                    redirConn.setInstanceFollowRedirects(false);
+                    redirConn.setConnectTimeout(10000);
+                    redirConn.setReadTimeout(10000);
+                    redirConn.setRequestProperty("User-Agent", "CineSync-Android");
+                    int code = redirConn.getResponseCode();
+                    String location = redirConn.getHeaderField("Location");
+                    redirConn.disconnect();
+                    if ((code == 301 || code == 302 || code == 307 || code == 308)
+                            && location != null && location.contains("/releases/tag/")) {
+                        String rawTag = location.substring(location.lastIndexOf("/releases/tag/") + "/releases/tag/".length()).trim();
+                        if (!rawTag.isEmpty()) {
+                            String vTag = rawTag.startsWith("v") ? rawTag : ("v" + rawTag);
+                            tagName = rawTag.replace("v", "").trim();
+                            downloadUrl = "https://github.com/yashcodex121/cinesync-android/releases/download/"
+                                    + vTag + "/CineSync-" + vTag + ".apk";
+                        }
+                    }
+                } catch (Exception ignored) {}
+
+                // 2. Fallback: GitHub JSON API
+                if (tagName.isEmpty() || downloadUrl.isEmpty()) {
+                    URL url = new URL(GITHUB_API_LATEST);
+                    HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                    conn.setRequestMethod("GET");
+                    conn.setRequestProperty("Accept", "application/vnd.github.v3+json");
+                    conn.setRequestProperty("User-Agent", "CineSync-Android");
+                    conn.setConnectTimeout(10000);
+                    conn.setReadTimeout(10000);
+
+                    if (conn.getResponseCode() == 200) {
+                        BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream()));
+                        StringBuilder sb = new StringBuilder();
+                        String line;
+                        while ((line = reader.readLine()) != null) {
+                            sb.append(line);
+                        }
+                        reader.close();
+
+                        JSONObject json = new JSONObject(sb.toString());
+                        tagName = json.optString("tag_name", "").replace("v", "").trim();
+                        JSONArray assets = json.optJSONArray("assets");
+                        if (assets != null && assets.length() > 0) {
+                            for (int i = 0; i < assets.length(); i++) {
+                                JSONObject asset = assets.getJSONObject(i);
+                                String assetUrl = asset.optString("browser_download_url", "");
+                                if (assetUrl.endsWith(".apk")) {
+                                    downloadUrl = assetUrl;
+                                    break;
+                                }
+                            }
                         }
                     }
                 }
-                if (downloadUrl.isEmpty()) return;
+
+                String currentVersion = BuildConfig.VERSION_NAME.replace("v", "").trim();
+                if (tagName.isEmpty() || downloadUrl.isEmpty() || !isNewerVersion(tagName, currentVersion)) {
+                    return;
+                }
 
                 final String finalDownloadUrl = downloadUrl;
                 final String finalVersion = "v" + tagName;
+                if (finalVersion.equals(lastNotifiedVersion)) {
+                    return;
+                }
+                lastNotifiedVersion = finalVersion;
 
                 new Handler(Looper.getMainLooper()).post(() -> {
                     if (!activity.isFinishing() && !activity.isDestroyed()) {

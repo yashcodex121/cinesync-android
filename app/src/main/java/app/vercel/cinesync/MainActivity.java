@@ -292,6 +292,7 @@ public class MainActivity extends AppCompatActivity {
         super.onResume();
         // Do not call webView.onResume() here since onPause() keeps WebView active;
         // calling it unnecessarily resets WebView audio buffers and causes glitches.
+        AppUpdateChecker.checkForUpdates(this);
     }
 
     @Override
