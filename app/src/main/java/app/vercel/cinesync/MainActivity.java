@@ -134,6 +134,11 @@ public class MainActivity extends AppCompatActivity {
     private void setupWebView() {
         // Hardware rendering & smooth scrolling
         webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            // Keep WebView renderer at IMPORTANT priority even when another app is in front
+            // so background audio never starves, lags, or crackles.
+            webView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
+        }
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         webView.setVerticalScrollBarEnabled(false);
         webView.setHorizontalScrollBarEnabled(false);

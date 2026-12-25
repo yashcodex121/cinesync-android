@@ -21,11 +21,8 @@ public class BackgroundWebView extends WebView {
 
     @Override
     protected void onWindowVisibilityChanged(int visibility) {
-        // Keep Blink visibility ACTIVE when minimized or screen-off so YouTube & audio play in background
-        if (visibility != View.GONE) {
-            super.onWindowVisibilityChanged(visibility);
-        } else {
-            super.onWindowVisibilityChanged(View.VISIBLE);
-        }
+        // Always keep Blink visibility ACTIVE even when INVISIBLE/GONE (another app opened or screen off)
+        // so audio decoding & playback never throttle or glitch in background.
+        super.onWindowVisibilityChanged(View.VISIBLE);
     }
 }

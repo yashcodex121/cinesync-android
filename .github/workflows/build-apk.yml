@@ -32,22 +32,23 @@ jobs:
 
     - name: Rename APK
       run: |
-        cp app/build/outputs/apk/release/app-release.apk CineSync-v1.0.17.apk
+        cp app/build/outputs/apk/release/app-release.apk CineSync-v1.0.18.apk
 
     - name: Upload Artifact
       uses: actions/upload-artifact@v4
       with:
-        name: CineSync-APK-v1.0.17
-        path: CineSync-v1.0.17.apk
+        name: CineSync-APK-v1.0.18
+        path: CineSync-v1.0.18.apk
 
     - name: Create GitHub Release
       uses: softprops/action-gh-release@v2
       with:
-        tag_name: v1.0.17
-        name: CineSync Android App v1.0.17
+        tag_name: v1.0.18
+        name: CineSync Android App v1.0.18
         body: |
-          ### 📱 CineSync Android App v1.0.17
-          - 🎬 **Fixed Movies & Videos Search**: Movie & video search now queries YouTube videos directly (`type=video`) instead of YouTube Music songs, so trailers, movies, and videos appear accurately.
-        files: CineSync-v1.0.17.apk
+          ### 📱 CineSync Android App v1.0.18
+          - 🔊 **Fixed Background Audio Lag & Glitching**: Pinned WebView renderer priority (`RENDERER_PRIORITY_IMPORTANT`, `waivedWhenNotVisible=false`) and kept Blink visibility active on `INVISIBLE`/`GONE` so switching to other apps never throttles or crackles audio.
+          - 🎬 **Includes v1.0.17 Movie/Video Search (`type=video`) + v1.0.16 Update Notifications**.
+        files: CineSync-v1.0.18.apk
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
