@@ -74,6 +74,11 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
 
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            WindowManager.LayoutParams lp = getWindow().getAttributes();
+            lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(lp);
+        }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
@@ -108,11 +113,19 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private String resolveStartUrl(Intent intent) {
-        if (intent != null && intent.getData() != null) {
-            Uri data = intent.getData();
-            String room = data.getQueryParameter("room");
-            if (room != null && !room.trim().isEmpty()) {
-                return APP_URL + "?room=" + Uri.encode(room.trim());
+        if (intent != null) {
+            if (Intent.ACTION_SEND.equals(intent.getAction())) {
+                String shared = intent.getStringExtra(Intent.EXTRA_TEXT);
+                if (shared != null && !shared.trim().isEmpty()) {
+                    return APP_URL + "?yt=" + Uri.encode(shared.trim());
+                }
+            }
+            if (intent.getData() != null) {
+                Uri data = intent.getData();
+                String room = data.getQueryParameter("room");
+                if (room != null && !room.trim().isEmpty()) {
+                    return APP_URL + "?room=" + Uri.encode(room.trim());
+                }
             }
         }
         return APP_URL;
@@ -122,10 +135,20 @@ public class MainActivity extends AppCompatActivity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        if (webView != null && intent != null && intent.getData() != null) {
-            String target = resolveStartUrl(intent);
-            if (!target.equals(APP_URL)) {
-                webView.loadUrl(target);
+        if (webView != null && intent != null) {
+            if (Intent.ACTION_SEND.equals(intent.getAction())) {
+                String shared = intent.getStringExtra(Intent.EXTRA_TEXT);
+                if (shared != null && !shared.trim().isEmpty()) {
+                    String escaped = org.json.JSONObject.quote(shared.trim());
+                    webView.evaluateJavascript("if(window.handleSharedYouTubeUrl) window.handleSharedYouTubeUrl(" + escaped + ");", null);
+                    return;
+                }
+            }
+            if (intent.getData() != null) {
+                String target = resolveStartUrl(intent);
+                if (!target.equals(APP_URL)) {
+                    webView.loadUrl(target);
+                }
             }
         }
     }
@@ -278,16 +301,38 @@ public class MainActivity extends AppCompatActivity {
             runOnUiThread(() -> {
                 if (enable) {
                     setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
-                    getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+                    getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN
+                            | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS);
                     getWindow().getDecorView().setSystemUiVisibility(
                             View.SYSTEM_UI_FLAG_FULLSCREEN
                                     | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                                    | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
                                     | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
                 } else {
                     setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
-                    getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+                    getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN
+                            | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS);
                     getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
                 }
+            });
+        }
+
+        @JavascriptInterface
+        public void openYouTubeApp() {
+            runOnUiThread(() -> {
+                try {
+                    Intent ytIntent = getPackageManager().getLaunchIntentForPackage("com.google.android.youtube");
+                    if (ytIntent != null) {
+                        ytIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(ytIntent);
+                        return;
+                    }
+                } catch (Exception ignored) {}
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://m.youtube.com")));
+                } catch (Exception ignored) {}
             });
         }
     }

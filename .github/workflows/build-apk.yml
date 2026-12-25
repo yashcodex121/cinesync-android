@@ -32,23 +32,25 @@ jobs:
 
     - name: Rename APK
       run: |
-        cp app/build/outputs/apk/release/app-release.apk CineSync-v1.0.18.apk
+        cp app/build/outputs/apk/release/app-release.apk CineSync-v1.0.19.apk
 
     - name: Upload Artifact
       uses: actions/upload-artifact@v4
       with:
-        name: CineSync-APK-v1.0.18
-        path: CineSync-v1.0.18.apk
+        name: CineSync-APK-v1.0.19
+        path: CineSync-v1.0.19.apk
 
     - name: Create GitHub Release
       uses: softprops/action-gh-release@v2
       with:
-        tag_name: v1.0.18
-        name: CineSync Android App v1.0.18
+        tag_name: v1.0.19
+        name: CineSync Android App v1.0.19
         body: |
-          ### 📱 CineSync Android App v1.0.18
-          - 🔊 **Fixed Background Audio Lag & Glitching**: Pinned WebView renderer priority (`RENDERER_PRIORITY_IMPORTANT`, `waivedWhenNotVisible=false`) and kept Blink visibility active on `INVISIBLE`/`GONE` so switching to other apps never throttles or crackles audio.
-          - 🎬 **Includes v1.0.17 Movie/Video Search (`type=video`) + v1.0.16 Update Notifications**.
-        files: CineSync-v1.0.18.apk
+          ### 📱 CineSync Android App v1.0.19
+          - 🎞️ **Manual Quality Selector**: Choose `Auto`, `1080p`, `720p`, `480p`, `360p`, or `240p` right from Player or Settings.
+          - 🖥️ **Edge-to-Edge Fullscreen + Fill/Fit Toggle**: Covers 100% of screen including notch/cutout in landscape with Fill/Fit toggle.
+          - 📺 **Direct YouTube Connect**: Paste any YouTube URL, link your `@handle`, or tap **Share → CineSync** directly from the YouTube app!
+          - ✨ **Professional UI Polish**: Refined glass cards, shadows, and crisp controls.
+        files: CineSync-v1.0.19.apk
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
