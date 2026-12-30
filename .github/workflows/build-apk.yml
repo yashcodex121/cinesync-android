@@ -32,23 +32,23 @@ jobs:
 
     - name: Rename APK
       run: |
-        cp app/build/outputs/apk/release/app-release.apk CineSync-v1.0.20.apk
+        cp app/build/outputs/apk/release/app-release.apk CineSync-v1.0.21.apk
 
     - name: Upload Artifact
       uses: actions/upload-artifact@v4
       with:
-        name: CineSync-APK-v1.0.20
-        path: CineSync-v1.0.20.apk
+        name: CineSync-APK-v1.0.21
+        path: CineSync-v1.0.21.apk
 
     - name: Create GitHub Release
       uses: softprops/action-gh-release@v2
       with:
-        tag_name: v1.0.20
-        name: CineSync Android App v1.0.20
+        tag_name: v1.0.21
+        name: CineSync Android App v1.0.21
         body: |
-          ### 📱 CineSync Android App v1.0.20
-          - 🎞️ **2K (1440p) & 4K Video Quality Support**: Added `hd1440` (2K) & `highres` (4K) with `setPlaybackQualityRange`, `vq` param, and wide WebView viewport so YouTube streams in crisp HD/2K instead of low resolution.
-          - 🖼️ **Background Player Card Thumbnail**: Notification, lock screen, and Dynamic Island media cards now display the real song/movie thumbnail artwork!
-        files: CineSync-v1.0.20.apk
+          ### 📱 CineSync Android App v1.0.21
+          - 🎞️ **True HD / 2K / 4K Playback**: Desktop Chrome User-Agent + `setPlaybackQualityRange` unlocks crisp 1080p/2K/4K streams instead of mobile WebView 360p/480p cap.
+          - ⚡ **Single-Load Movie Playback**: Deduplicated `loadMedia` & socket listeners so movies never reload repeatedly, plus added `/api/yt/video-url/{id}` backend fallback up to 1440p.
+        files: CineSync-v1.0.21.apk
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
